@@ -1,0 +1,36 @@
+# Bone-marrow aspirate smears, homogeneous smear (no particle-guided reading).
+# Reads the thin, readable band of the smear, best fields first, until 2000 cells.
+# Settings of the pediatric leukemia bone-marrow run (246 slides).
+
+recursive: true
+skip_existing: true
+
+# Where to read: clinical = best fields until the cell target; research = best 20% of the
+# smear; all = the whole smear (QC only, no ROI).
+roi: clinical
+specimen: bm
+particles: false
+
+tile: 1024
+overlap: 0
+thumb_size: 2048
+qc_level: 2
+
+# Tile QC used with --roi all (with an ROI the selection itself is slide-relative).
+tissue: true
+tissue_min_fraction: 0.05
+brightness: true
+dark_thresh: 120.0
+bright_thresh: 245.0
+
+detector: yolo
+conf: 0.25
+iou: 0.5
+dedup_iou: 0.9
+
+crop_um: 25
+output_size: 256
+image_format: png
+
+batch: 16
+workers: 8

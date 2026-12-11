@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "smear2cell"
+version = "0.1.0"
+description = "Convert hematology smear whole-slide images into quality-controlled single-cell crops."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Marr Lab, Helmholtz Munich" },
+]
+keywords = [
+    "whole-slide-image",
+    "hematology",
+    "cytology",
+    "digital-pathology",
+    "cell-detection",
+    "quality-control",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+
+# The core stays deliberately small so `import smear2cell` works anywhere.
+# Everything heavy (OpenSlide, OpenCV, Torch, Ultralytics, ...) is loaded lazily
+# and surfaced through optional extras below.
+dependencies = [
+    "numpy>=1.23",
+    "Pillow>=9.0",
+    "h5py>=3.6",
+]
+
+[project.optional-dependencies]
+# Reading real whole-slide images.
+openslide = ["openslide-python>=1.2", "openslide-bin>=4.0"]
+# Reading Zeiss CZI mosaic scans (bundles libCZI; decodes JPEG XR).
+czi = ["aicspylibczi>=3.1"]
+# Built-in tissue detection / classical nucleus detector.
+opencv = ["opencv-python-headless>=4.5"]
+# Deep-learning QC models (TorchModelQC) and YOLO detector.
+torch = ["torch>=2.0", "torchvision>=0.15"]
+yolo = ["ultralytics>=8.1"]
+# Parquet cell tables.
+parquet = ["pyarrow>=10.0"]
+# Faster nearest-neighbour deduplication.
+spatial = ["scipy>=1.9"]
+# Progress bars / config files.
+extras = ["tqdm>=4.60", "PyYAML>=6.0"]
+
+# A convenience bundle that pulls in everything needed for the standard
+# OpenSlide + YOLO + DenseNet pipeline used by the SuperBloom project.
+full = [
+    "smear2cell[openslide,czi,opencv,torch,yolo,parquet,spatial,extras]",
+]
+
+# The batch smear-processing pipeline (`smear2cell.pipeline` / `smear2cell-process`):
+# the full runtime plus huggingface_hub to fetch the default YOLO checkpoint.
+pipeline = [
+    "smear2cell[full]",
+    "huggingface_hub>=0.20",
+]
+
+dev = [
+    "smear2cell[pipeline]",
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+smear2cell = "smear2cell.cli:main"
+smear2cell-process = "smear2cell.pipeline.run:main"
+
+[project.urls]
+Homepage = "https://github.com/marrlab/smear2cell"
+Repository = "https://github.com/marrlab/smear2cell"
+
+[tool.hatch.build.targets.wheel]
+packages = ["smear2cell"]
+# Config presets under smear2cell/pipeline/configs/ ship automatically as package data.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+# B008: intentional (default-factory calls in signatures). E501: line length handled by
+# the formatter. B027: empty methods on ABCs are our optional lifecycle hooks (e.g.
+# SlideReader.close), a deliberate default-no-op pattern, not oversights.
+ignore = ["B008", "E501", "B027"]

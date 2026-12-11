@@ -1,0 +1,29 @@
+# Cytospins (e.g. bronchoalveolar lavage): no smear geometry, so the whole spot is read.
+# Large overlap + the deepest-tile rule keep big cells whole and drop cut duplicates.
+# Settings of the BAL run.
+
+recursive: true
+skip_existing: true
+
+roi: all
+tile: 512
+overlap: 256
+thumb_size: 2048
+
+tissue: false
+brightness: true
+dark_thresh: 40.0
+bright_thresh: 250.0
+
+detector: yolo
+conf: 0.25
+iou: 0.5
+dedup_iou: 0.6
+deepest_tile: true
+
+crop_um: 40
+output_size: 256
+image_format: png
+
+batch: 32
+workers: 8
